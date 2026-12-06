@@ -290,6 +290,7 @@ function pause() {
 }
 
 function resume() {
+  pausedByPlatform = false;
   if (!G || G.over || !G.paused) return;
   G.paused = false;
   $('overlay').classList.add('hidden');
@@ -385,7 +386,12 @@ $('ov-again').onclick = () => start(G.mode);
 $('ov-menu').onclick = () => { stop(); $('overlay').classList.add('hidden'); show('menu'); };
 $('ov-resume').onclick = resume;
 $('btn-pause').onclick = pause;
-platform.onPause((p) => { if (p) pause(); });
+// The platform pauses the game while an ad plays and un-pauses it afterwards: the game must carry on where it was (2.1.6).
+let pausedByPlatform = false;
+platform.onPause((p) => {
+  if (p) { if (G && !G.paused && !G.over && !G.locked) { pause(); pausedByPlatform = !!(G && G.paused); } }
+  else if (pausedByPlatform) { pausedByPlatform = false; resume(); }
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 

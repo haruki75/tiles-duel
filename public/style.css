@@ -111,3 +111,5 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 .hint-btn.hidden { display: none; }
 .tile.drag { transition: none; z-index: 5; }
 .board { touch-action: none; }
+.hint-btn { background: var(--btn); border-color: var(--sel); padding: 8px 16px; font-size: 15px; }
+.hint-btn small { font-size: 11px; color: var(--btn-fg); opacity: .8; }

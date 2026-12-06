@@ -65,7 +65,7 @@ export const platform = {
   },
   _onRewarded(state) {
     if (state === 'rewarded') {
-      const f = this._pending; this._pending = null;
+      const f = this._pending; this._pending = null; // no pending request (not asked by the player) = no reward
       if (f) f();
     } else if (state === 'closed' || state === 'failed') {
       this._pending = null;
