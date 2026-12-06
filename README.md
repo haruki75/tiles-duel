@@ -1,0 +1,44 @@
+# Tiles Duel
+
+A fast real-time tile puzzle for the browser. Rearrange your nine double-sided tiles in a 3x3 grid to match the goal card before your opponent does. Original rules, art and name; inspired by the "arrange your tiles" genre.
+
+## Modes
+
+- **Solo**: complete as many cards as you can in 90 seconds (cards get harder as you go).
+- **vs CPU**: first to 4 cards wins. Three difficulty levels; the CPU plays the optimal plan on its own board and you watch it in the corner miniature.
+- **Duel online** (planned): same game against a friend, one device each.
+
+## How to play
+
+Tap a tile to select it, tap another tile to swap them. Tap a selected tile again to flip it. A card is a partial template of the grid: only the marked cells matter.
+
+## Project layout
+
+```
+public/            static site (served as-is, no build step)
+  index.html, style.css
+  src/main.js      UI and game flow
+  src/game.js      pure logic: boards, goal generator, optimal-plan solver
+  src/cpu.js       CPU opponent and difficulty levels
+  src/deck-padua.js  deck "Padua Ornaments" (6 SVG symbols + 9 tiles) as data
+  src/platform.js  portal SDK layer (Playgama Bridge), currently no-ops
+tests/             node:test suite for the logic
+wrangler.jsonc     Cloudflare static assets config
+```
+
+### Decks
+
+A deck is a single data file: 9 double-sided tiles (pairs of symbol indexes, each symbol appearing 3 times in total, never twice on one tile), 6 symbol drawings in SVG, and tile colors. Adding a themed deck means adding one file; the game logic does not change.
+
+## Development
+
+```
+npm test        # logic tests (node >= 20)
+npm run dev     # serve ./public locally
+```
+
+## Roadmap
+
+- Playgama Bridge integration (ads, saves, language) behind `platform.js`
+- Duel online (realtime room by code/link)
+- More decks, sound, tutorial

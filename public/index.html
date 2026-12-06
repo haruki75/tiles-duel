@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1f2430">
+<title>Tiles Duel</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <section id="menu" class="screen">
+    <h1>Tiles Duel</h1>
+    <p class="deck">Deck: Padua Ornaments</p>
+    <div class="menu-buttons">
+      <button id="btn-solo" class="btn">Solo<small>Beat the clock</small></button>
+      <button id="btn-cpu" class="btn">vs CPU<small>First to 4 cards</small></button>
+      <div class="levels" id="levels">
+        <button data-level="easy">Easy</button>
+        <button data-level="normal" class="on">Normal</button>
+        <button data-level="hard">Hard</button>
+      </div>
+      <button class="btn" disabled>Duel online<small>Coming soon</small></button>
+    </div>
+    <p class="how">Match the card: tap a tile, then tap another to swap them. Tap a selected tile again to flip it.</p>
+  </section>
+
+  <section id="game" class="screen hidden">
+    <header class="hud">
+      <div class="goal-wrap">
+        <div id="goal" class="goal" aria-label="Goal card"></div>
+        <div id="score" class="score"></div>
+      </div>
+      <div class="mini-wrap">
+        <div id="mini" class="board mini"></div>
+        <div id="mini-label" class="mini-label"></div>
+      </div>
+    </header>
+    <main class="board-wrap">
+      <div id="board" class="board"></div>
+    </main>
+    <button id="btn-quit" class="quit" aria-label="Back to menu">Menu</button>
+  </section>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="panel">
+      <h2 id="ov-title"></h2>
+      <p id="ov-text"></p>
+      <button id="ov-again" class="btn">Play again</button>
+      <button id="ov-menu" class="btn ghost">Menu</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

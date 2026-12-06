@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import deck from '../public/src/deck-padua.js';
+import { makeRng, newBoard, makeFreshGoal, matches, plan, applyMove, cloneBoard } from '../public/src/game.js';
+
+test('deck is well formed', () => {
+  assert.equal(deck.tiles.length, 9);
+  assert.equal(deck.symbols.length, 6);
+  const count = Array(6).fill(0);
+  for (const [a, b] of deck.tiles) {
+    assert.notEqual(a, b, 'a tile must differ on its two sides');
+    count[a]++;
+    count[b]++;
+  }
+  assert.deepEqual(count, [3, 3, 3, 3, 3, 3]);
+});
+
+test('new boards contain each tile exactly once', () => {
+  const rnd = makeRng(1);
+  for (let n = 0; n < 50; n++) {
+    const ids = newBoard(deck, rnd).map((c) => c.id).sort();
+    assert.deepEqual(ids, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  }
+});
+
+test('every generated goal is solvable and the plan really solves it', () => {
+  const rnd = makeRng(42);
+  let maxMoves = 0;
+  let total = 0;
+  const N = 1500;
+  for (let n = 0; n < N; n++) {
+    const board = newBoard(deck, rnd);
+    const k = 4 + (n % 3);
+    const goal = makeFreshGoal(deck, rnd, k, [board]);
+    assert.equal(matches(deck, board, goal), false);
+    const moves = plan(deck, board, goal);
+    assert.ok(moves, 'a plan must exist');
+    const b = cloneBoard(board);
+    moves.forEach((m) => applyMove(b, m));
+    assert.equal(matches(deck, b, goal), true);
+    maxMoves = Math.max(maxMoves, moves.length);
+    total += moves.length;
+  }
+  console.log(`avg moves ${(total / N).toFixed(2)}, max ${maxMoves}`);
+});
