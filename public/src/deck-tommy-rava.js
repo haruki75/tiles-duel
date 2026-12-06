@@ -4,6 +4,7 @@
 export default {
   id: 'tommy-rava',
   name: 'Tommy Rava',
+  added: '2026-12-06', // shows a NEW badge in the picker for a while
   tileBg: '#F7F4EC',
   tileStroke: '#D6CDB8',
   tiles: [[0, 3], [1, 4], [2, 5], [3, 1], [4, 2], [5, 0], [0, 2], [1, 5], [3, 4]],

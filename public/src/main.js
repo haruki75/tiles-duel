@@ -13,9 +13,10 @@ const SOLO_SECONDS = 120;
 const GOAL_CELLS = 9; // like the original game: a card always describes all nine tiles
 
 // ---------- rendering helpers ----------
-const tileSVG = (sym) =>
-  `<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="14" fill="${deck.tileBg}" stroke="${deck.tileStroke}" stroke-width="2"/>` +
-  `<g transform="translate(50 50) scale(1.2)">${deck.symbols[sym].svg}</g></svg>`;
+const tileSVGFor = (d, sym) =>
+  `<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="14" fill="${d.tileBg}" stroke="${d.tileStroke}" stroke-width="2"/>` +
+  `<g transform="translate(50 50) scale(1.2)">${d.symbols[sym].svg}</g></svg>`;
+const tileSVG = (sym) => tileSVGFor(deck, sym);
 
 const glyphSVGFor = (d, sym) => `<svg viewBox="-40 -40 80 80"><g>${d.symbols[sym].svg}</g></svg>`;
 const glyphSVG = (sym) => glyphSVGFor(deck, sym);
@@ -75,8 +76,7 @@ let boardView = null;
 let miniView = null;
 
 function show(screen) {
-  $('menu').classList.toggle('hidden', screen !== 'menu');
-  $('game').classList.toggle('hidden', screen !== 'game');
+  for (const id of ['menu', 'game', 'picker']) $(id).classList.toggle('hidden', id !== screen);
 }
 
 function overlay(title, text, resume = false) {
@@ -244,22 +244,33 @@ $('btn-pause').onclick = pause;
 $('btn-quit').onclick = () => { stop(); show('menu'); };
 
 // ---------- deck picker and menu decoration ----------
-function renderDeckPicker() {
-  $('decks').innerHTML = decks
+const isNew = (d) => d.added && (Date.now() - new Date(d.added).getTime()) / 86400000 <= 10;
+
+// Home page: only the current deck, with a button to the gallery.
+function renderChoose() {
+  $('cur-name').textContent = deck.name;
+  $('cur-glyphs').innerHTML = deck.symbols.map((_, i) => `<span class="dg">${glyphSVGFor(deck, i)}</span>`).join('');
+}
+
+// Gallery: one card per deck with a preview of its six tiles. Scales to any number of decks.
+function renderPicker() {
+  $('deck-grid').innerHTML = decks
     .map((d) => {
-      const glyphs = d.symbols.map((_, i) => `<span class="dg">${glyphSVGFor(d, i)}</span>`).join('');
-      return `<button class="deck-opt${d.id === deck.id ? ' on' : ''}" data-deck="${d.id}"><span class="dn">${d.name}</span><span class="dr">${glyphs}</span></button>`;
+      const pv = d.symbols.map((_, i) => tileSVGFor(d, i)).join('');
+      return `<button class="deck-card${d === deck ? ' on' : ''}" data-deck="${d.id}">` +
+        (d === deck ? '<span class="tick">&#10003;</span>' : '') +
+        (isNew(d) ? '<span class="tag">NEW</span>' : '') +
+        `<span class="pv">${pv}</span><span class="nm">${d.name}</span></button>`;
     })
     .join('');
 }
 
 function setDeck(id) {
   const d = decks.find((x) => x.id === id);
-  if (!d || d === deck) return;
+  if (!d) return;
   deck = d;
   try { localStorage.setItem(DECK_KEY, id); } catch { /* storage unavailable */ }
-  renderDeckPicker();
-  renderDecor();
+  renderChoose();
 }
 
 // Scattered tiles above the title.
@@ -278,11 +289,16 @@ function renderDecor() {
   }).join('');
 }
 
-$('decks').addEventListener('click', (e) => {
+$('btn-choose').onclick = () => { renderPicker(); show('picker'); };
+$('btn-picker-back').onclick = () => show('menu');
+$('deck-grid').addEventListener('click', (e) => {
   const b = e.target.closest('button');
-  if (b) setDeck(b.dataset.deck);
+  if (!b) return;
+  setDeck(b.dataset.deck);
+  show('menu');
+  renderDecor(); // after show(): the menu must be visible to measure its decoration area
 });
-renderDeckPicker();
+renderChoose();
 renderDecor();
 
 platform.init().then(() => platform.gameReady());

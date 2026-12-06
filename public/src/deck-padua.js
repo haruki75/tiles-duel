@@ -16,6 +16,7 @@ const blade = (deg) =>
 export default {
   id: 'padua',
   name: 'Padua Ornaments',
+  added: '2026-11-20', // shows a NEW badge in the picker for a while
   tileBg: '#F4EBDB',
   tileStroke: '#CDBFA5',
   // Every symbol appears 3 times in total across the 18 faces; no tile has the same symbol on both sides.

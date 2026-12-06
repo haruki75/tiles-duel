@@ -6,6 +6,7 @@ const O = 'stroke="#4A3426" stroke-width="2.4" stroke-linejoin="round" stroke-li
 export default {
   id: 'fast-food',
   name: 'Fast Food',
+  added: '2026-12-06', // shows a NEW badge in the picker for a while
   tileBg: '#FFF7E3',
   tileStroke: '#EAD8A6',
   tiles: [[0, 3], [1, 4], [2, 5], [3, 1], [4, 2], [5, 0], [0, 2], [1, 5], [3, 4]],

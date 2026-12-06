@@ -31,6 +31,8 @@ wrangler.jsonc     Cloudflare static assets config
 
 A deck is a single data file: 9 double-sided tiles (pairs of symbol indexes, each symbol appearing 3 times in total, never twice on one tile), 6 symbol drawings in SVG, and tile colors. Adding a themed deck means adding one file and listing it in `public/src/decks.js` (the menu picker is built from that list); the game logic does not change.
 
+Decks are shown in a "Choose your tiles" gallery (cards with previews, NEW badge for ten days after a deck's `added` date), so the list can keep growing.
+
 Shipped decks: **Padua Ornaments** (architectural ornaments of Padua), **Tommy Rava** (animals redrawn from children's drawings) and **Fast Food**. The chosen deck is remembered on the device.
 
 ## Development
