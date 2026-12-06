@@ -25,15 +25,23 @@ function mountBoard(host, onTap) {
     inner.className = 'inner';
     el.appendChild(inner);
     host.appendChild(el);
-    const t = { el, inner, side: null };
-    if (onTap) el.addEventListener('pointerdown', (e) => { e.preventDefault(); onTap(t.pos); });
-    return t;
+    return { el, inner, side: null };
   });
+  if (onTap) {
+    // Hit-test by grid cell, not by element: tiles are still sliding for ~200 ms after a swap,
+    // and a fast tap must land on the cell under the finger, not on whichever tile is passing by.
+    host.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const r = host.getBoundingClientRect();
+      const col = Math.min(2, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 3)));
+      const row = Math.min(2, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * 3)));
+      onTap(row * 3 + col);
+    });
+  }
   return {
     render(board, sel = -1) {
       board.forEach((c, pos) => {
         const t = els[c.id];
-        t.pos = pos;
         t.el.style.transform = `translate(${(pos % 3) * 100}%, ${Math.floor(pos / 3) * 100}%)`;
         t.el.classList.toggle('sel', pos === sel);
         if (t.side === c.side) return;
@@ -67,10 +75,21 @@ function show(screen) {
   $('game').classList.toggle('hidden', screen !== 'game');
 }
 
-function overlay(title, text) {
+function overlay(title, text, resume = false) {
   $('ov-title').textContent = title;
   $('ov-text').textContent = text;
+  $('ov-resume').classList.toggle('hidden', !resume);
+  $('ov-again').classList.toggle('hidden', resume);
   $('overlay').classList.remove('hidden');
+}
+
+let toastTimer = null;
+function toast(msg, ms = 1400) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
 }
 
 function bestKey() { return 'tilesduel.best.solo'; }
@@ -84,7 +103,7 @@ function start(mode) {
     mode, rnd, level: LEVELS[level],
     player: newBoard(deck, rnd), opp: newBoard(deck, rnd),
     score: 0, oppScore: 0, sel: -1, goal: null,
-    locked: false, over: false, stopCpu: null, timer: null, timeLeft: SOLO_SECONDS,
+    locked: false, paused: false, over: false, stopCpu: null, timer: null, timeLeft: SOLO_SECONDS,
   };
   $('overlay').classList.add('hidden');
   show('game');
@@ -98,6 +117,7 @@ function start(mode) {
     $('mini-label').textContent = `Best: ${getBest()}`;
     $('mini').style.visibility = 'hidden';
     G.timer = setInterval(() => {
+      if (G.locked || G.paused) return; // the clock stops between cards and while paused
       G.timeLeft -= 0.25;
       if (G.timeLeft <= 0) end();
       else updateScore();
@@ -131,13 +151,32 @@ function nextGoal() {
   if (G.over) return;
   G.goal = makeFreshGoal(deck, G.rnd, GOAL_CELLS, G.mode === 'solo' ? [G.player] : [G.player, G.opp]);
   renderGoal(G.goal);
-  if (G.mode === 'cpu') {
-    G.stopCpu = runCpu({
-      deck, board: G.opp, goal: G.goal, level: G.level, rnd: G.rnd,
-      onMove: () => miniView.render(G.opp),
-      onDone: () => cardWon('opp'),
-    });
-  }
+  startCpu(G.level);
+}
+
+function startCpu(lvl) {
+  if (G.mode !== 'cpu') return;
+  G.stopCpu = runCpu({
+    deck, board: G.opp, goal: G.goal, level: lvl, rnd: G.rnd,
+    onMove: () => miniView.render(G.opp),
+    onDone: () => cardWon('opp'),
+  });
+}
+
+function pause() {
+  if (!G || G.over || G.locked || G.paused) return;
+  G.paused = true;
+  if (G.stopCpu) { G.stopCpu(); G.stopCpu = null; }
+  G.sel = -1;
+  boardView.render(G.player, -1);
+  overlay('Paused', '', true);
+}
+
+function resume() {
+  if (!G || G.over || !G.paused) return;
+  G.paused = false;
+  $('overlay').classList.add('hidden');
+  startCpu({ ...G.level, react: G.level.step }); // the CPU picks up from where its board is now
 }
 
 function cardWon(who) {
@@ -146,10 +185,10 @@ function cardWon(who) {
   if (G.stopCpu) G.stopCpu();
   G.sel = -1;
   boardView.render(G.player, -1);
-  if (who === 'me') { G.score++; $('goal').classList.add('won'); } else G.oppScore++;
+  if (who === 'me') { G.score++; $('goal').classList.add('won'); toast('Card complete!'); } else { G.oppScore++; toast('CPU was faster'); }
   updateScore();
   if (G.mode === 'cpu' && (G.score >= RACE_TARGET || G.oppScore >= RACE_TARGET)) return setTimeout(end, 700);
-  setTimeout(() => { G.locked = false; nextGoal(); }, 900);
+  setTimeout(() => { G.locked = false; nextGoal(); }, 1600);
 }
 
 function end() {
@@ -167,7 +206,7 @@ function end() {
 }
 
 function onTap(pos) {
-  if (!G || G.over || G.locked) return;
+  if (!G || G.over || G.locked || G.paused) return;
   if (G.sel === -1) G.sel = pos;
   else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; }
   else { swap(G.player, G.sel, pos); G.sel = -1; }
@@ -185,7 +224,9 @@ $('levels').addEventListener('click', (e) => {
   [...$('levels').children].forEach((x) => x.classList.toggle('on', x === b));
 });
 $('ov-again').onclick = () => start(G.mode);
-$('ov-menu').onclick = () => { $('overlay').classList.add('hidden'); show('menu'); };
+$('ov-menu').onclick = () => { stop(); $('overlay').classList.add('hidden'); show('menu'); };
+$('ov-resume').onclick = resume;
+$('btn-pause').onclick = pause;
 $('btn-quit').onclick = () => { stop(); show('menu'); };
 
 platform.init().then(() => platform.gameReady());
