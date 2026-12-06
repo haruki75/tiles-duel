@@ -96,6 +96,13 @@ function toast(msg, ms = 1400) {
   toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
 }
 
+const HINT_KEY = 'tilesduel.hint';
+function hintSeen() { try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; } }
+function hideHint() {
+  $('hint').classList.add('hidden');
+  try { localStorage.setItem(HINT_KEY, '1'); } catch { /* storage unavailable */ }
+}
+
 function bestKey() { return 'tilesduel.best.solo' + (deck.id === 'padua' ? '' : '.' + deck.id); }
 function getBest() { try { return Number(localStorage.getItem(bestKey())) || 0; } catch { return 0; } }
 function setBest(n) { try { localStorage.setItem(bestKey(), String(n)); } catch { /* storage unavailable */ } }
@@ -117,6 +124,8 @@ function start(mode) {
   boardView.render(G.player);
   miniView.render(G.opp);
   platform.gameplay(true);
+  G.hintActions = 0;
+  $('hint').classList.toggle('hidden', hintSeen()); // controls hint: only until the player has tried them
   if (mode === 'solo') {
     $('mini-label').textContent = `Best: ${getBest()}`;
     $('mini').style.visibility = 'hidden';
@@ -214,6 +223,7 @@ function onTap(pos) {
   if (G.sel === -1) G.sel = pos;
   else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; }
   else { swap(G.player, G.sel, pos); G.sel = -1; }
+  if (!$('hint').classList.contains('hidden') && G.sel === -1 && ++G.hintActions >= 3) hideHint();
   boardView.render(G.player, G.sel);
   if (matches(deck, G.player, G.goal)) cardWon('me');
 }
