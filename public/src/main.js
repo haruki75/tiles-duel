@@ -5,9 +5,14 @@ import { platform } from './platform.js';
 
 const $ = (id) => document.getElementById(id);
 
-const DECK_KEY = 'tilesduel.deck';
-function loadDeckId() { try { return localStorage.getItem(DECK_KEY); } catch { return null; } }
-let deck = decks.find((d) => d.id === loadDeckId()) || decks[0];
+// Startup order required by Playgama: Bridge first, then saved data, then the game itself.
+await platform.init();
+platform.progress(10);
+const SAVED = await platform.load(['deck', 'hint', 'theme', 'best']);
+platform.progress(60);
+let deck = decks.find((d) => d.id === SAVED.deck) || decks[0];
+let bests = {};
+try { bests = JSON.parse(SAVED.best || '{}') || {}; } catch { bests = {}; }
 const RACE_TARGET = 4;
 const SOLO_SECONDS = 120;
 const GOAL_CELLS = 9; // like the original game: a card always describes all nine tiles
@@ -96,16 +101,15 @@ function toast(msg, ms = 1400) {
   toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
 }
 
-const HINT_KEY = 'tilesduel.hint';
-function hintSeen() { try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return false; } }
+let hintDone = SAVED.hint === '1';
+function hintSeen() { return hintDone; }
 function hideHint() {
   $('hint').classList.add('hidden');
-  try { localStorage.setItem(HINT_KEY, '1'); } catch { /* storage unavailable */ }
+  if (!hintDone) { hintDone = true; platform.save('hint', '1'); }
 }
 
-function bestKey() { return 'tilesduel.best.solo' + (deck.id === 'padua' ? '' : '.' + deck.id); }
-function getBest() { try { return Number(localStorage.getItem(bestKey())) || 0; } catch { return 0; } }
-function setBest(n) { try { localStorage.setItem(bestKey(), String(n)); } catch { /* storage unavailable */ } }
+function getBest() { return Number(bests[deck.id]) || 0; }
+function setBest(n) { bests[deck.id] = n; platform.save('best', JSON.stringify(bests)); }
 
 function start(mode) {
   stop();
@@ -123,7 +127,7 @@ function start(mode) {
   $('mini').style.display = 'block';
   boardView.render(G.player);
   miniView.render(G.opp);
-  platform.gameplay(true);
+  platform.send('level_started');
   G.hintActions = 0;
   $('hint').classList.toggle('hidden', hintSeen()); // controls hint: only until the player has tried them
   if (mode === 'solo') {
@@ -147,7 +151,6 @@ function stop() {
   if (G.stopCpu) G.stopCpu();
   clearInterval(G.timer);
   G.over = true;
-  platform.gameplay(false);
 }
 
 function updateScore() {
@@ -211,9 +214,13 @@ function end() {
     const best = getBest();
     const isBest = G.score > best;
     if (isBest) setBest(G.score);
+    platform.send('level_completed');
+    platform.interstitial();
     overlay("Time's up!", `You completed ${G.score} card${G.score === 1 ? '' : 's'}.${isBest ? ' New best!' : ` Best: ${best}.`}`);
   } else {
     const won = G.score > G.oppScore;
+    platform.send(won ? 'level_completed' : 'level_failed');
+    platform.interstitial();
     overlay(won ? 'You win!' : 'CPU wins', `${G.score} – ${G.oppScore} against the CPU (${LEVELS[level].label}).`);
   }
 }
@@ -241,21 +248,25 @@ $('ov-again').onclick = () => start(G.mode);
 $('ov-menu').onclick = () => { stop(); $('overlay').classList.add('hidden'); show('menu'); };
 $('ov-resume').onclick = resume;
 $('btn-pause').onclick = pause;
+platform.onPause((p) => { if (p) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// Light / dark theme (initial value is set in index.html before first paint)
-const THEME_KEY = 'tilesduel.theme';
+// Light / dark theme: follows the device until the player picks one (then it is saved)
+const SUN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>';
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
-  $('btn-theme').textContent = t === 'light' ? '\u263E' : '\u2600';
+  $('btn-theme').innerHTML = t === 'light' ? MOON : SUN;
   const m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = t === 'light' ? '#efe7d6' : '#1f2430';
 }
 $('btn-theme').onclick = () => {
   const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  try { localStorage.setItem(THEME_KEY, t); } catch { /* storage unavailable */ }
+  platform.save('theme', t);
   applyTheme(t);
 };
-applyTheme(document.documentElement.dataset.theme || 'dark');
+applyTheme(SAVED.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 $('btn-quit').onclick = () => { stop(); show('menu'); };
 
 // ---------- deck picker and menu decoration ----------
@@ -284,7 +295,7 @@ function setDeck(id) {
   const d = decks.find((x) => x.id === id);
   if (!d) return;
   deck = d;
-  try { localStorage.setItem(DECK_KEY, id); } catch { /* storage unavailable */ }
+  platform.save('deck', id);
   renderChoose();
 }
 
@@ -313,10 +324,12 @@ $('deck-grid').addEventListener('click', (e) => {
   show('menu');
   renderDecor(); // after show(): the menu must be visible to measure its decoration area
 });
+if (platform.isDesktop) $('hint').innerHTML = 'Click a tile, then another to swap.<br>Click a tile twice to flip it.';
 renderChoose();
 renderDecor();
-
-platform.init().then(() => platform.gameReady());
+platform.progress(100);
+$('app').classList.add('ready');
+platform.gameReady();
 
 // Handy for debugging in the console and for automated checks.
 window.__tilesDuel = { get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };

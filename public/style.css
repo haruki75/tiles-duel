@@ -15,6 +15,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 body { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 #app { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .hidden { display: none !important; }
+#app:not(.ready) { visibility: hidden; }
+#app, #app * { -webkit-touch-callout: none; }
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
 
 #menu { align-items: center; justify-content: safe center; gap: 12px; padding: 24px; text-align: center; overflow-y: auto; }
