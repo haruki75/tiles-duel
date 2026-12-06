@@ -18,6 +18,9 @@ export const platform = {
       this.audioEnabled = B.platform.isAudioEnabled !== false;
       this.isDesktop = !B.device || B.device.type === 'desktop';
       B.platform.on(B.EVENT_NAME.PAUSE_STATE_CHANGED, (p) => listeners.pause.forEach((f) => f(p)));
+      if (B.advertisement && B.EVENT_NAME.REWARDED_STATE_CHANGED) {
+        B.advertisement.on(B.EVENT_NAME.REWARDED_STATE_CHANGED, (s) => this._onRewarded(s));
+      }
       B.platform.on(B.EVENT_NAME.AUDIO_STATE_CHANGED, (a) => {
         this.audioEnabled = a;
         listeners.audio.forEach((f) => f(a));
@@ -47,5 +50,25 @@ export const platform = {
   // Ads: the Bridge decides how often; the game only says where a natural pause is.
   interstitial() {
     try { if (B && B.advertisement.isInterstitialSupported) B.advertisement.showInterstitial('game_over'); } catch { /* ignore */ }
+  },
+
+  // Rewarded ads: opt-in only. The reward is granted only on the 'rewarded' state.
+  _pending: null,
+  get rewardedSupported() {
+    try { return !!(B && B.advertisement && B.advertisement.isRewardedSupported); } catch { return false; }
+  },
+  showRewarded(onReward) {
+    if (!this.rewardedSupported) return false;
+    this._pending = onReward;
+    try { B.advertisement.showRewarded('hint'); } catch { this._pending = null; return false; }
+    return true;
+  },
+  _onRewarded(state) {
+    if (state === 'rewarded') {
+      const f = this._pending; this._pending = null;
+      if (f) f();
+    } else if (state === 'closed' || state === 'failed') {
+      this._pending = null;
+    }
   },
 };

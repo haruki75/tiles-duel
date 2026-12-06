@@ -5,6 +5,12 @@
             "placements": [
                 { "id": "game_over" }
             ]
+        },
+        "rewarded": {
+            "placementFallback": "hint",
+            "placements": [
+                { "id": "hint" }
+            ]
         }
     }
 }

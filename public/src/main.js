@@ -133,6 +133,7 @@ function start(mode) {
   $('mini').style.display = 'block';
   boardView.render(G.player);
   miniView.render(G.opp);
+  $('btn-hint').classList.toggle('hidden', mode === 'tutorial' || !platform.rewardedSupported);
   platform.send('level_started');
   G.hintActions = 0;
   $('hint').classList.toggle('hidden', mode === 'tutorial' || hintSeen()); // controls hint: only until the player has tried them
@@ -282,10 +283,25 @@ function onTap(pos) {
   else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; sound.play('flip'); }
   else { swap(G.player, G.sel, pos); G.sel = -1; sound.play('swap'); }
   if (G.mode !== 'tutorial' && !$('hint').classList.contains('hidden') && G.sel === -1 && ++G.hintActions >= 3) hideHint();
-  boardView.render(G.player, G.sel, G.mode === 'tutorial' ? G.hl : []);
+  if (G.mode !== 'tutorial') G.hl = [];
+  boardView.render(G.player, G.sel, G.hl || []);
   if (matches(deck, G.player, G.goal)) { if (G.mode === 'tutorial') tutorialDone(); else cardWon('me'); }
   else if (G.mode === 'tutorial' && G.sel === -1) tutStep();
 }
+
+function applyHint() {
+  if (!G || G.over || G.locked || G.mode === 'tutorial') return;
+  const m = plan(deck, G.player, G.goal)[0];
+  if (!m) return;
+  G.sel = -1;
+  G.hl = m.t === 'swap' ? [m.a, m.b] : [m.i];
+  boardView.render(G.player, -1, G.hl);
+  toast('Hint: follow the glowing tiles');
+}
+$('btn-hint').onclick = () => {
+  if (!G || G.over || G.locked || G.paused || G.mode === 'tutorial') return;
+  platform.showRewarded(applyHint);
+};
 
 // ---------- menu wiring ----------
 $('btn-solo').onclick = () => start('solo');
@@ -404,4 +420,4 @@ $('app').classList.add('ready');
 platform.gameReady();
 
 // Handy for debugging in the console and for automated checks.
-window.__tilesDuel = { sound, get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };
+window.__tilesDuel = { sound, platform, get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };
