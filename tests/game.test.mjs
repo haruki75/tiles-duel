@@ -46,3 +46,18 @@ test(`${deck.id}: every generated goal is solvable and the plan really solves it
   console.log(`avg moves ${(total / N).toFixed(2)}, max ${maxMoves}`);
 });
 }
+
+import { makeNearGoal, plan as planFn, newBoard as nb, matches as mt, makeRng as mr } from '../public/src/game.js';
+import decksAll from '../public/src/decks.js';
+test('near goals are solvable in at most n moves and never already solved', () => {
+  for (const d of decksAll) {
+    const rnd = mr(7);
+    for (let n = 2; n <= 7; n++) for (let i = 0; i < 50; i++) {
+      const board = nb(d, rnd);
+      const g = makeNearGoal(d, rnd, board, n);
+      assert.equal(g.cells.length, 9);
+      assert.ok(!mt(d, board, g));
+      assert.ok(planFn(d, board, g).length <= n);
+    }
+  }
+});

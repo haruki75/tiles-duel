@@ -48,6 +48,29 @@ export function makeGoal(deck, rnd, k) {
   return { cells: pos.map((p) => ({ pos: p, sym: symAt(deck, arr, p) })) };
 }
 
+// Goal card (all nine cells) that describes exactly the given board.
+export const goalFromBoard = (deck, board) => ({ cells: board.map((_, p) => ({ pos: p, sym: symAt(deck, board, p) })) });
+
+// Goal that is at most n moves away from `board`: random swaps/flips applied to a copy of it.
+// Used to ramp the difficulty up in Solo (still a full nine-tile card, just closer to the current layout).
+export function makeNearGoal(deck, rnd, board, n) {
+  for (let tries = 0; tries < 200; tries++) {
+    const b = cloneBoard(board);
+    for (let i = 0; i < n; i++) {
+      if (rnd() < 0.35) flip(b, Math.floor(rnd() * 9));
+      else {
+        const x = Math.floor(rnd() * 9);
+        let y = Math.floor(rnd() * 9);
+        if (y === x) y = (y + 1) % 9;
+        swap(b, x, y);
+      }
+    }
+    const g = goalFromBoard(deck, b);
+    if (!matches(deck, board, g)) return g;
+  }
+  return makeGoal(deck, rnd, 9);
+}
+
 export const matches = (deck, board, goal) => goal.cells.every((c) => symAt(deck, board, c.pos) === c.sym);
 
 // New goal that is not already satisfied by any of the given boards.

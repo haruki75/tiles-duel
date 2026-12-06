@@ -1,5 +1,5 @@
 import decks from './decks.js';
-import { makeRng, newBoard, swap, flip, matches, makeFreshGoal, symAt } from './game.js';
+import { makeRng, newBoard, swap, flip, matches, makeFreshGoal, makeNearGoal, goalFromBoard, plan, cloneBoard, shuffle, symAt } from './game.js';
 import { LEVELS, runCpu } from './cpu.js';
 import { platform } from './platform.js';
 
@@ -15,6 +15,7 @@ let bests = {};
 try { bests = JSON.parse(SAVED.best || '{}') || {}; } catch { bests = {}; }
 const RACE_TARGET = 4;
 const SOLO_SECONDS = 120;
+const SOLO_RAMP = 6; // Solo: the first 6 cards need 2, 3, 4... moves; after that cards are fully random
 const GOAL_CELLS = 9; // like the original game: a card always describes all nine tiles
 
 // ---------- rendering helpers ----------
@@ -49,11 +50,12 @@ function mountBoard(host, onTap) {
     });
   }
   return {
-    render(board, sel = -1) {
+    render(board, sel = -1, hl = []) {
       board.forEach((c, pos) => {
         const t = els[c.id];
         t.el.style.transform = `translate(${(pos % 3) * 100}%, ${Math.floor(pos / 3) * 100}%)`;
         t.el.classList.toggle('sel', pos === sel);
+        t.el.classList.toggle('hl', hl.includes(pos));
         if (t.side === c.side) return;
         const sym = deck.tiles[c.id][c.side];
         const first = t.side === null;
@@ -129,8 +131,13 @@ function start(mode) {
   miniView.render(G.opp);
   platform.send('level_started');
   G.hintActions = 0;
-  $('hint').classList.toggle('hidden', hintSeen()); // controls hint: only until the player has tried them
-  if (mode === 'solo') {
+  $('hint').classList.toggle('hidden', mode === 'tutorial' || hintSeen()); // controls hint: only until the player has tried them
+  if (mode === 'tutorial') {
+    $('mini').style.visibility = 'hidden';
+    $('mini-label').textContent = '';
+    $('btn-pause').style.visibility = 'hidden';
+  } else if (mode === 'solo') {
+    $('btn-pause').style.visibility = 'visible';
     $('mini-label').textContent = `Best: ${getBest()}`;
     $('mini').style.visibility = 'hidden';
     G.timer = setInterval(() => {
@@ -140,6 +147,7 @@ function start(mode) {
       else updateScore();
     }, 250);
   } else {
+    $('btn-pause').style.visibility = 'visible';
     $('mini').style.visibility = 'visible';
   }
   nextGoal();
@@ -154,7 +162,9 @@ function stop() {
 }
 
 function updateScore() {
-  if (G.mode === 'solo') {
+  if (G.mode === 'tutorial') {
+    $('score').textContent = 'How to play';
+  } else if (G.mode === 'solo') {
     const s = Math.max(0, Math.ceil(G.timeLeft));
     $('score').textContent = `Cards ${G.score} · 0:${String(s).padStart(2, '0')}`;
   } else {
@@ -165,9 +175,43 @@ function updateScore() {
 
 function nextGoal() {
   if (G.over) return;
-  G.goal = makeFreshGoal(deck, G.rnd, GOAL_CELLS, G.mode === 'solo' ? [G.player] : [G.player, G.opp]);
+  if (G.mode === 'tutorial') G.goal = tutorialGoal();
+  else if (G.mode === 'solo' && G.score < SOLO_RAMP) G.goal = makeNearGoal(deck, G.rnd, G.player, 2 + G.score); // early cards are short, later ones get longer
+  else G.goal = makeFreshGoal(deck, G.rnd, GOAL_CELLS, G.mode === 'solo' ? [G.player] : [G.player, G.opp]);
   renderGoal(G.goal);
+  if (G.mode === 'tutorial') tutStep();
   startCpu(G.level);
+}
+
+// ---------- tutorial: a guided card with one swap and one flip ----------
+function tutorialGoal() {
+  const g = cloneBoard(G.player);
+  const pos = shuffle([...Array(9).keys()], G.rnd);
+  const a = pos[0];
+  const b = pos.slice(1).find((p) => symAt(deck, g, p) !== symAt(deck, g, a));
+  swap(g, a, b);
+  flip(g, pos.find((p) => p !== a && p !== b));
+  return goalFromBoard(deck, g);
+}
+
+function tutStep() {
+  const m = plan(deck, G.player, G.goal)[0];
+  const verb = platform.isDesktop ? 'Click' : 'Tap';
+  G.hl = m.t === 'swap' ? [m.a, m.b] : [m.i];
+  $('hint').innerHTML = m.t === 'swap'
+    ? `Swap the two glowing tiles:<br>${verb} one, then the other.`
+    : `${verb} the glowing tile twice<br>to flip it over.`;
+  $('hint').classList.remove('hidden');
+  boardView.render(G.player, G.sel, G.hl);
+}
+
+function tutorialDone() {
+  G.over = true;
+  G.hl = [];
+  boardView.render(G.player, -1, []);
+  $('hint').classList.add('hidden');
+  G.mode = 'solo'; // "Play" starts a real Solo game
+  overlay('Well done!', 'Match the card by swapping and flipping tiles. Complete as many cards as you can before time runs out.');
 }
 
 function startCpu(lvl) {
@@ -230,13 +274,15 @@ function onTap(pos) {
   if (G.sel === -1) G.sel = pos;
   else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; }
   else { swap(G.player, G.sel, pos); G.sel = -1; }
-  if (!$('hint').classList.contains('hidden') && G.sel === -1 && ++G.hintActions >= 3) hideHint();
-  boardView.render(G.player, G.sel);
-  if (matches(deck, G.player, G.goal)) cardWon('me');
+  if (G.mode !== 'tutorial' && !$('hint').classList.contains('hidden') && G.sel === -1 && ++G.hintActions >= 3) hideHint();
+  boardView.render(G.player, G.sel, G.mode === 'tutorial' ? G.hl : []);
+  if (matches(deck, G.player, G.goal)) { if (G.mode === 'tutorial') tutorialDone(); else cardWon('me'); }
+  else if (G.mode === 'tutorial' && G.sel === -1) tutStep();
 }
 
 // ---------- menu wiring ----------
 $('btn-solo').onclick = () => start('solo');
+$('btn-how').onclick = () => start('tutorial');
 $('btn-cpu').onclick = () => start('cpu');
 $('levels').addEventListener('click', (e) => {
   const b = e.target.closest('button');
