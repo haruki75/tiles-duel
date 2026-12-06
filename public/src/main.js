@@ -369,6 +369,9 @@ function applyHint() {
 }
 $('btn-hint').onclick = () => {
   if (!G || G.over || G.locked || G.paused || G.mode === 'tutorial') return;
+  // A new request clears any earlier hint: the glow must only ever appear after an ad was watched to the end.
+  G.hl = [];
+  boardView.render(G.player, G.sel, G.hl);
   platform.showRewarded(applyHint);
 };
 
