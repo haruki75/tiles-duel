@@ -20,7 +20,7 @@ export default {
   symbols: [
     { name: 'Ciao', svg: word('Ciao', '#CE2B37', 26) },
     { name: 'Bravo', svg: word('Bravo', '#009246', 21) },
-    { name: 'Piazza', svg: word('Piazza', '#2F6FD0', 18) },
+    { name: 'Mamma', svg: word('Mamma', '#2F6FD0', 21) },
     { name: 'Villa', svg: word('Villa', '#E8871E', 21) },
     { name: 'Spaghetti', svg: word('Spaghetti', '#8A4FB5', 13) },
     { name: 'Cappuccino', svg: word('Cappuccino', '#7A4A2B', 12) },
