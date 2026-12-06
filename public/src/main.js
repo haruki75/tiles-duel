@@ -5,7 +5,8 @@ import { platform } from './platform.js';
 
 const $ = (id) => document.getElementById(id);
 const RACE_TARGET = 4;
-const SOLO_SECONDS = 90;
+const SOLO_SECONDS = 120;
+const GOAL_CELLS = 9; // like the original game: a card always describes all nine tiles
 
 // ---------- rendering helpers ----------
 const tileSVG = (sym) =>
@@ -128,8 +129,7 @@ function updateScore() {
 
 function nextGoal() {
   if (G.over) return;
-  const k = G.mode === 'solo' ? Math.min(6, 4 + Math.floor(G.score / 3)) : 4 + (G.rnd() < 0.5 ? 1 : 0);
-  G.goal = makeFreshGoal(deck, G.rnd, k, G.mode === 'solo' ? [G.player] : [G.player, G.opp]);
+  G.goal = makeFreshGoal(deck, G.rnd, GOAL_CELLS, G.mode === 'solo' ? [G.player] : [G.player, G.opp]);
   renderGoal(G.goal);
   if (G.mode === 'cpu') {
     G.stopCpu = runCpu({

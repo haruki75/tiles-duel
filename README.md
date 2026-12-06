@@ -4,13 +4,13 @@ A fast real-time tile puzzle for the browser. Rearrange your nine double-sided t
 
 ## Modes
 
-- **Solo**: complete as many cards as you can in 90 seconds (cards get harder as you go).
+- **Solo**: complete as many cards as you can in 120 seconds.
 - **vs CPU**: first to 4 cards wins. Three difficulty levels; the CPU plays the optimal plan on its own board and you watch it in the corner miniature.
 - **Duel online** (planned): same game against a friend, one device each.
 
 ## How to play
 
-Tap a tile to select it, tap another tile to swap them. Tap a selected tile again to flip it. A card is a partial template of the grid: only the marked cells matter.
+Tap a tile to select it, tap another tile to swap them. Tap a selected tile again to flip it. A card always shows the full 3x3 pattern (all nine tiles); reproduce it with your own tiles.
 
 ## Project layout
 

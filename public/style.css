@@ -21,7 +21,7 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 
 .hud { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px 12px 0; }
 .goal-wrap { display: flex; flex-direction: column; gap: 6px; }
-.goal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: clamp(96px, 26vw, 130px); aspect-ratio: 1; padding: 5px; background: #F4EBDB; border-radius: 10px; transition: background .25s; }
+.goal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: clamp(120px, 36vw, 170px); aspect-ratio: 1; padding: 5px; background: #F4EBDB; border-radius: 10px; transition: background .25s; }
 .goal.won { background: #9fd48a; }
 .goal .gc { border-radius: 4px; display: grid; place-items: center; }
 .goal .gc.any { border: 1.5px dashed #cdbfa5; }

@@ -30,7 +30,7 @@ test('every generated goal is solvable and the plan really solves it', () => {
   const N = 1500;
   for (let n = 0; n < N; n++) {
     const board = newBoard(deck, rnd);
-    const k = 4 + (n % 3);
+    const k = 9;
     const goal = makeFreshGoal(deck, rnd, k, [board]);
     assert.equal(matches(deck, board, goal), false);
     const moves = plan(deck, board, goal);

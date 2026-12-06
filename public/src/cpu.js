@@ -2,9 +2,9 @@ import { plan, applyMove } from './game.js';
 
 // Times in ms: reaction before the first move, then time per move (± jitter).
 export const LEVELS = {
-  easy: { label: 'Easy', react: 3500, step: 2000, jit: 0.4 },
-  normal: { label: 'Normal', react: 2200, step: 1300, jit: 0.35 },
-  hard: { label: 'Hard', react: 1300, step: 800, jit: 0.3 },
+  easy: { label: 'Easy', react: 4000, step: 2200, jit: 0.4 },
+  normal: { label: 'Normal', react: 2500, step: 1500, jit: 0.35 },
+  hard: { label: 'Hard', react: 1500, step: 1000, jit: 0.3 },
 };
 
 // The CPU solves the card with the optimal plan and plays it on its own board move by move,
