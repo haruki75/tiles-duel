@@ -6,11 +6,13 @@
 <meta name="theme-color" content="#1f2430">
 <title>Tiles Duel</title>
 <link rel="icon" href="data:,">
+<script>try{var t=localStorage.getItem("tilesduel.theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <section id="menu" class="screen">
+    <button id="btn-theme" class="theme-toggle" aria-label="Switch light/dark theme"></button>
     <div id="decor" class="decor" aria-hidden="true"></div>
     <h1>Tiles Duel</h1>
     <p class="tagline">Rebuild the pattern with your tiles.<br>Be the fastest.</p>

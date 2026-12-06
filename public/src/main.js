@@ -241,6 +241,21 @@ $('ov-again').onclick = () => start(G.mode);
 $('ov-menu').onclick = () => { stop(); $('overlay').classList.add('hidden'); show('menu'); };
 $('ov-resume').onclick = resume;
 $('btn-pause').onclick = pause;
+
+// Light / dark theme (initial value is set in index.html before first paint)
+const THEME_KEY = 'tilesduel.theme';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('btn-theme').textContent = t === 'light' ? '\u263E' : '\u2600';
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = t === 'light' ? '#efe7d6' : '#1f2430';
+}
+$('btn-theme').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem(THEME_KEY, t); } catch { /* storage unavailable */ }
+  applyTheme(t);
+};
+applyTheme(document.documentElement.dataset.theme || 'dark');
 $('btn-quit').onclick = () => { stop(); show('menu'); };
 
 // ---------- deck picker and menu decoration ----------
