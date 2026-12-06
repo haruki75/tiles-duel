@@ -2,13 +2,14 @@ import decks from './decks.js';
 import { makeRng, newBoard, swap, flip, matches, makeFreshGoal, makeNearGoal, goalFromBoard, plan, cloneBoard, shuffle, symAt } from './game.js';
 import { LEVELS, runCpu } from './cpu.js';
 import { platform } from './platform.js';
+import { sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 
 // Startup order required by Playgama: Bridge first, then saved data, then the game itself.
 await platform.init();
 platform.progress(10);
-const SAVED = await platform.load(['deck', 'hint', 'theme', 'best']);
+const SAVED = await platform.load(['deck', 'hint', 'theme', 'best', 'muted']);
 platform.progress(60);
 let deck = decks.find((d) => d.id === SAVED.deck) || decks[0];
 let bests = {};
@@ -106,7 +107,7 @@ function toast(msg, ms = 1400) {
   toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
 }
 
-let hintDone = SAVED.hint === '1';
+let hintDone = String(SAVED.hint) === '1';
 function hintSeen() { return hintDone; }
 function hideHint() {
   $('hint').classList.add('hidden');
@@ -214,6 +215,7 @@ function tutorialDone() {
   boardView.render(G.player, -1, []);
   $('hint').classList.add('hidden');
   G.mode = 'solo'; // "Play" starts a real Solo game
+  sound.play('win');
   overlay('Well done!', 'Match the card by swapping and flipping tiles. Complete as many cards as you can before time runs out.');
 }
 
@@ -248,7 +250,7 @@ function cardWon(who) {
   if (G.stopCpu) G.stopCpu();
   G.sel = -1;
   boardView.render(G.player, -1);
-  if (who === 'me') { G.score++; $('goal').classList.add('won'); toast('Card complete!'); } else { G.oppScore++; toast('CPU was faster'); }
+  if (who === 'me') { G.score++; $('goal').classList.add('won'); toast('Card complete!'); sound.play('card'); } else { G.oppScore++; toast('CPU was faster'); sound.play('opp'); }
   updateScore();
   if (G.mode === 'cpu' && (G.score >= RACE_TARGET || G.oppScore >= RACE_TARGET)) return setTimeout(end, 700);
   setTimeout(() => { G.locked = false; nextGoal(); }, 1600);
@@ -262,11 +264,13 @@ function end() {
     const isBest = G.score > best;
     if (isBest) setBest(G.score);
     platform.send('level_completed');
+    sound.play('win');
     platform.interstitial();
     overlay("Time's up!", `You completed ${G.score} card${G.score === 1 ? '' : 's'}.${isBest ? ' New best!' : ` Best: ${best}.`}`);
   } else {
     const won = G.score > G.oppScore;
     platform.send(won ? 'level_completed' : 'level_failed');
+    sound.play(won ? 'win' : 'lose');
     platform.interstitial();
     overlay(won ? 'You win!' : 'CPU wins', `${G.score} – ${G.oppScore} against the CPU (${LEVELS[level].label}).`);
   }
@@ -274,9 +278,9 @@ function end() {
 
 function onTap(pos) {
   if (!G || G.over || G.locked || G.paused) return;
-  if (G.sel === -1) G.sel = pos;
-  else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; }
-  else { swap(G.player, G.sel, pos); G.sel = -1; }
+  if (G.sel === -1) { G.sel = pos; sound.play('select'); }
+  else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; sound.play('flip'); }
+  else { swap(G.player, G.sel, pos); G.sel = -1; sound.play('swap'); }
   if (G.mode !== 'tutorial' && !$('hint').classList.contains('hidden') && G.sel === -1 && ++G.hintActions >= 3) hideHint();
   boardView.render(G.player, G.sel, G.mode === 'tutorial' ? G.hl : []);
   if (matches(deck, G.player, G.goal)) { if (G.mode === 'tutorial') tutorialDone(); else cardWon('me'); }
@@ -317,6 +321,25 @@ $('btn-theme').onclick = () => {
 };
 applyTheme(SAVED.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
 $('btn-quit').onclick = () => { stop(); show('menu'); };
+
+// Sound: starts on the first tap (browser rule), mute button on the menu and in the game
+const SPK_ON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SPK_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+function paintSound() {
+  const off = sound.muted || !platform.audioEnabled;
+  document.querySelectorAll('.sound-toggle').forEach((b) => { b.innerHTML = off ? SPK_OFF : SPK_ON; b.setAttribute('aria-pressed', String(off)); });
+}
+sound.setMuted(String(SAVED.muted) === '1');
+document.querySelectorAll('.sound-toggle').forEach((b) => {
+  b.onclick = () => { sound.setMuted(!sound.muted); platform.save('muted', sound.muted ? '1' : '0'); paintSound(); };
+});
+platform.onAudio(paintSound);
+paintSound();
+document.addEventListener('pointerdown', () => sound.unlock(), { once: true });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b && !b.classList.contains('sound-toggle')) sound.play('ui');
+});
 
 // ---------- deck picker and menu decoration ----------
 const isNew = (d) => d.added && (Date.now() - new Date(d.added).getTime()) / 86400000 <= 10;
@@ -381,4 +404,4 @@ $('app').classList.add('ready');
 platform.gameReady();
 
 // Handy for debugging in the console and for automated checks.
-window.__tilesDuel = { get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };
+window.__tilesDuel = { sound, get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };
