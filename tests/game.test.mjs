@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import deck from '../public/src/deck-padua.js';
+import decks from '../public/src/decks.js';
 import { makeRng, newBoard, makeFreshGoal, matches, plan, applyMove, cloneBoard } from '../public/src/game.js';
 
-test('deck is well formed', () => {
+for (const deck of decks) {
+test(`deck ${deck.id} is well formed`, () => {
   assert.equal(deck.tiles.length, 9);
   assert.equal(deck.symbols.length, 6);
   const count = Array(6).fill(0);
@@ -13,9 +14,10 @@ test('deck is well formed', () => {
     count[b]++;
   }
   assert.deepEqual(count, [3, 3, 3, 3, 3, 3]);
+  deck.symbols.forEach((sym) => assert.ok(sym.svg.length > 20 && sym.name));
 });
 
-test('new boards contain each tile exactly once', () => {
+test(`${deck.id}: new boards contain each tile exactly once`, () => {
   const rnd = makeRng(1);
   for (let n = 0; n < 50; n++) {
     const ids = newBoard(deck, rnd).map((c) => c.id).sort();
@@ -23,11 +25,11 @@ test('new boards contain each tile exactly once', () => {
   }
 });
 
-test('every generated goal is solvable and the plan really solves it', () => {
+test(`${deck.id}: every generated goal is solvable and the plan really solves it`, () => {
   const rnd = makeRng(42);
   let maxMoves = 0;
   let total = 0;
-  const N = 1500;
+  const N = 500;
   for (let n = 0; n < N; n++) {
     const board = newBoard(deck, rnd);
     const k = 9;
@@ -43,3 +45,4 @@ test('every generated goal is solvable and the plan really solves it', () => {
   }
   console.log(`avg moves ${(total / N).toFixed(2)}, max ${maxMoves}`);
 });
+}

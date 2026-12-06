@@ -20,7 +20,8 @@ public/            static site (served as-is, no build step)
   src/main.js      UI and game flow
   src/game.js      pure logic: boards, goal generator, optimal-plan solver
   src/cpu.js       CPU opponent and difficulty levels
-  src/deck-padua.js  deck "Padua Ornaments" (6 SVG symbols + 9 tiles) as data
+  src/decks.js     deck registry (feeds the menu picker)
+  src/deck-*.js    one file per deck: 6 SVG symbols + 9 tiles, as data
   src/platform.js  portal SDK layer (Playgama Bridge), currently no-ops
 tests/             node:test suite for the logic
 wrangler.jsonc     Cloudflare static assets config
@@ -28,7 +29,9 @@ wrangler.jsonc     Cloudflare static assets config
 
 ### Decks
 
-A deck is a single data file: 9 double-sided tiles (pairs of symbol indexes, each symbol appearing 3 times in total, never twice on one tile), 6 symbol drawings in SVG, and tile colors. Adding a themed deck means adding one file; the game logic does not change.
+A deck is a single data file: 9 double-sided tiles (pairs of symbol indexes, each symbol appearing 3 times in total, never twice on one tile), 6 symbol drawings in SVG, and tile colors. Adding a themed deck means adding one file and listing it in `public/src/decks.js` (the menu picker is built from that list); the game logic does not change.
+
+Shipped decks: **Padua Ornaments** (architectural ornaments of Padua) and **Tommy Rava** (animals redrawn from children's drawings). The chosen deck is remembered on the device.
 
 ## Development
 

@@ -1,9 +1,13 @@
-import deck from './deck-padua.js';
+import decks from './decks.js';
 import { makeRng, newBoard, swap, flip, matches, makeFreshGoal, symAt } from './game.js';
 import { LEVELS, runCpu } from './cpu.js';
 import { platform } from './platform.js';
 
 const $ = (id) => document.getElementById(id);
+
+const DECK_KEY = 'tilesduel.deck';
+function loadDeckId() { try { return localStorage.getItem(DECK_KEY); } catch { return null; } }
+let deck = decks.find((d) => d.id === loadDeckId()) || decks[0];
 const RACE_TARGET = 4;
 const SOLO_SECONDS = 120;
 const GOAL_CELLS = 9; // like the original game: a card always describes all nine tiles
@@ -13,8 +17,8 @@ const tileSVG = (sym) =>
   `<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="14" fill="${deck.tileBg}" stroke="${deck.tileStroke}" stroke-width="2"/>` +
   `<g transform="translate(50 50) scale(1.2)">${deck.symbols[sym].svg}</g></svg>`;
 
-const glyphSVG = (sym) =>
-  `<svg viewBox="-40 -40 80 80"><g>${deck.symbols[sym].svg}</g></svg>`;
+const glyphSVGFor = (d, sym) => `<svg viewBox="-40 -40 80 80"><g>${d.symbols[sym].svg}</g></svg>`;
+const glyphSVG = (sym) => glyphSVGFor(deck, sym);
 
 function mountBoard(host, onTap) {
   host.innerHTML = '';
@@ -92,7 +96,7 @@ function toast(msg, ms = 1400) {
   toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
 }
 
-function bestKey() { return 'tilesduel.best.solo'; }
+function bestKey() { return 'tilesduel.best.solo' + (deck.id === 'padua' ? '' : '.' + deck.id); }
 function getBest() { try { return Number(localStorage.getItem(bestKey())) || 0; } catch { return 0; } }
 function setBest(n) { try { localStorage.setItem(bestKey(), String(n)); } catch { /* storage unavailable */ } }
 
@@ -228,6 +232,47 @@ $('ov-menu').onclick = () => { stop(); $('overlay').classList.add('hidden'); sho
 $('ov-resume').onclick = resume;
 $('btn-pause').onclick = pause;
 $('btn-quit').onclick = () => { stop(); show('menu'); };
+
+// ---------- deck picker and menu decoration ----------
+function renderDeckPicker() {
+  $('decks').innerHTML = decks
+    .map((d) => {
+      const glyphs = d.symbols.map((_, i) => `<span class="dg">${glyphSVGFor(d, i)}</span>`).join('');
+      return `<button class="deck-opt${d.id === deck.id ? ' on' : ''}" data-deck="${d.id}"><span class="dn">${d.name}</span><span class="dr">${glyphs}</span></button>`;
+    })
+    .join('');
+}
+
+function setDeck(id) {
+  const d = decks.find((x) => x.id === id);
+  if (!d || d === deck) return;
+  deck = d;
+  try { localStorage.setItem(DECK_KEY, id); } catch { /* storage unavailable */ }
+  renderDeckPicker();
+  renderDecor();
+}
+
+// Scattered tiles above the title.
+function renderDecor() {
+  const host = $('decor');
+  const n = 9;
+  host.innerHTML = Array.from({ length: n }, (_, i) => {
+    const size = 46 + Math.random() * 22;
+    const left = ((i + 0.5) / n) * 100 + (Math.random() - 0.5) * 6;
+    const top = Math.random() * 52;
+    const rot = (Math.random() - 0.5) * 56;
+    const sym = Math.floor(Math.random() * deck.symbols.length);
+    const delay = (-Math.random() * 6).toFixed(2);
+    return `<div class="dtile" style="width:${size.toFixed(0)}px;left:calc(${left.toFixed(1)}% - ${(size / 2).toFixed(0)}px);top:${top.toFixed(0)}px;--r:${rot.toFixed(0)}deg;animation-delay:${delay}s">${tileSVG(sym)}</div>`;
+  }).join('');
+}
+
+$('decks').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) setDeck(b.dataset.deck);
+});
+renderDeckPicker();
+renderDecor();
 
 platform.init().then(() => platform.gameReady());
 
