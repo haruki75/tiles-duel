@@ -10,7 +10,7 @@ A fast real-time tile puzzle for the browser. Rearrange your nine double-sided t
 
 ## How to play
 
-Tap a tile to select it, tap another tile to swap them. Tap a selected tile again to flip it. A card always shows the full 3x3 pattern (all nine tiles); reproduce it with your own tiles.
+Tap (click) a tile to flip it; drag a tile onto another to swap them. A card always shows the full 3x3 pattern (all nine tiles); reproduce it with your own tiles.
 
 ## Project layout
 

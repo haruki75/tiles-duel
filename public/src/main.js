@@ -39,22 +39,64 @@ function mountBoard(host, onTap) {
     host.appendChild(el);
     return { el, inner, side: null };
   });
+  let cur = null; // last rendered board, to know which tile sits in which cell
   if (onTap) {
-    // Hit-test by grid cell, not by element: tiles are still sliding for ~200 ms after a swap,
-    // and a fast tap must land on the cell under the finger, not on whichever tile is passing by.
-    // One listener per host: start() remounts the board for every game, and stacked listeners made each tap fire several times.
-    if (host._tapHandler) host.removeEventListener('pointerdown', host._tapHandler);
-    host._tapHandler = (e) => {
-      e.preventDefault();
+    // Click/tap = flip. Drag a tile onto another cell = swap.
+    // Hit-test by grid cell, not by element: tiles are still sliding for ~200 ms after a swap.
+    // One set of listeners per host: start() remounts the board for every game, and stacked listeners made each tap fire several times.
+    if (host._off) host._off();
+    const cellAt = (e) => {
       const r = host.getBoundingClientRect();
       const col = Math.min(2, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 3)));
       const row = Math.min(2, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * 3)));
-      onTap(row * 3 + col);
+      return row * 3 + col;
     };
-    host.addEventListener('pointerdown', host._tapHandler);
+    let d = null;
+    const base = (pos) => `translate(${(pos % 3) * 100}%, ${Math.floor(pos / 3) * 100}%)`;
+    const snap = () => {
+      if (!d) return;
+      const t = els[cur[d.pos].id].el;
+      t.classList.remove('drag');
+      t.style.transform = base(d.pos);
+    };
+    const down = (e) => {
+      if (!cur || d) return;
+      e.preventDefault();
+      d = { pos: cellAt(e), x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+      try { host.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    };
+    const move = (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 10) return;
+      d.moved = true;
+      const t = els[cur[d.pos].id].el;
+      t.classList.add('drag');
+      t.style.transform = `translate(calc(${(d.pos % 3) * 100}% + ${dx}px), calc(${Math.floor(d.pos / 3) * 100}% + ${dy}px))`;
+    };
+    const up = (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      const from = d.pos, moved = d.moved, to = cellAt(e);
+      snap();
+      d = null;
+      if (!moved) onTap.flip(from);
+      else if (to !== from) onTap.swap(from, to);
+    };
+    const cancel = () => { snap(); d = null; };
+    host.addEventListener('pointerdown', down);
+    host.addEventListener('pointermove', move);
+    host.addEventListener('pointerup', up);
+    host.addEventListener('pointercancel', cancel);
+    host._off = () => {
+      host.removeEventListener('pointerdown', down);
+      host.removeEventListener('pointermove', move);
+      host.removeEventListener('pointerup', up);
+      host.removeEventListener('pointercancel', cancel);
+    };
   }
   return {
     render(board, sel = -1, hl = []) {
+      cur = board;
       board.forEach((c, pos) => {
         const t = els[c.id];
         t.el.style.transform = `translate(${(pos % 3) * 100}%, ${Math.floor(pos / 3) * 100}%)`;
@@ -123,12 +165,12 @@ function start(mode) {
   G = {
     mode, rnd, level: LEVELS[level],
     player: newBoard(deck, rnd), opp: newBoard(deck, rnd),
-    score: 0, oppScore: 0, sel: -1, goal: null,
+    score: 0, oppScore: 0, sel: -1, goal: null, goals: [], oppGoal: null,
     locked: false, paused: false, over: false, stopCpu: null, timer: null, timeLeft: SOLO_SECONDS,
   };
   $('overlay').classList.add('hidden');
   show('game');
-  boardView = mountBoard($('board'), onTap);
+  boardView = mountBoard($('board'), { flip: onFlip, swap: onSwap });
   miniView = mountBoard($('mini'), null);
   $('mini').style.display = 'block';
   boardView.render(G.player);
@@ -178,14 +220,22 @@ function updateScore() {
   }
 }
 
+// In CPU mode both sides work through the same sequence of cards at their own pace:
+// when the CPU finishes first, the player keeps the card in hand and just sees the CPU move on.
+function goalAt(i) {
+  while (G.goals.length <= i) G.goals.push(makeFreshGoal(deck, G.rnd, GOAL_CELLS, [G.player, G.opp]));
+  return G.goals[i];
+}
+
 function nextGoal() {
   if (G.over) return;
   if (G.mode === 'tutorial') G.goal = tutorialGoal();
   else if (G.mode === 'solo' && G.score < SOLO_RAMP) G.goal = makeNearGoal(deck, G.rnd, G.player, 2 + G.score); // early cards are short, later ones get longer
-  else G.goal = makeFreshGoal(deck, G.rnd, GOAL_CELLS, G.mode === 'solo' ? [G.player] : [G.player, G.opp]);
+  else if (G.mode === 'cpu') G.goal = goalAt(G.score);
+  else G.goal = makeFreshGoal(deck, G.rnd, GOAL_CELLS, [G.player]);
   renderGoal(G.goal);
   if (G.mode === 'tutorial') tutStep();
-  startCpu(G.level);
+  if (G.mode === 'cpu' && !G.oppGoal) { G.oppGoal = goalAt(G.oppScore); startCpu(G.level); }
 }
 
 // ---------- tutorial: a guided card with one swap and one flip ----------
@@ -201,11 +251,12 @@ function tutorialGoal() {
 
 function tutStep() {
   const m = plan(deck, G.player, G.goal)[0];
-  const verb = platform.isDesktop ? 'Click' : 'Tap';
+  const verb = platform.isDesktop ? "Click" : "Tap";
+  const drag = 'Drag';
   G.hl = m.t === 'swap' ? [m.a, m.b] : [m.i];
   $('hint').innerHTML = m.t === 'swap'
-    ? `Swap the two glowing tiles:<br>${verb} one, then the other.`
-    : `${verb} the glowing tile twice<br>to flip it over.`;
+    ? `Swap the two glowing tiles:<br>${drag} one onto the other.`
+    : `${verb} the glowing tile<br>to flip it over.`;
   $('hint').classList.remove('hidden');
   boardView.render(G.player, G.sel, G.hl);
 }
@@ -223,7 +274,7 @@ function tutorialDone() {
 function startCpu(lvl) {
   if (G.mode !== 'cpu') return;
   G.stopCpu = runCpu({
-    deck, board: G.opp, goal: G.goal, level: lvl, rnd: G.rnd,
+    deck, board: G.opp, goal: G.oppGoal, level: lvl, rnd: G.rnd,
     onMove: () => miniView.render(G.opp),
     onDone: () => cardWon('opp'),
   });
@@ -246,14 +297,24 @@ function resume() {
 }
 
 function cardWon(who) {
-  if (G.over || G.locked) return;
+  if (G.over) return;
+  if (who === 'opp') {
+    G.oppScore++;
+    sound.play('opp');
+    updateScore();
+    if (G.oppScore >= RACE_TARGET) { G.locked = true; return setTimeout(end, 700); }
+    toast('CPU completed a card');
+    G.oppGoal = goalAt(G.oppScore); // the player's card is untouched
+    startCpu(G.level);
+    return;
+  }
+  if (G.locked) return;
   G.locked = true;
-  if (G.stopCpu) G.stopCpu();
   G.sel = -1;
   boardView.render(G.player, -1);
-  if (who === 'me') { G.score++; $('goal').classList.add('won'); toast('Card complete!'); sound.play('card'); } else { G.oppScore++; toast('CPU was faster'); sound.play('opp'); }
+  G.score++; $('goal').classList.add('won'); toast('Card complete!'); sound.play('card');
   updateScore();
-  if (G.mode === 'cpu' && (G.score >= RACE_TARGET || G.oppScore >= RACE_TARGET)) return setTimeout(end, 700);
+  if (G.mode === 'cpu' && G.score >= RACE_TARGET) return setTimeout(end, 700);
   setTimeout(() => { G.locked = false; nextGoal(); }, 1600);
 }
 
@@ -277,16 +338,23 @@ function end() {
   }
 }
 
-function onTap(pos) {
-  if (!G || G.over || G.locked || G.paused) return;
-  if (G.sel === -1) { G.sel = pos; sound.play('select'); }
-  else if (G.sel === pos) { flip(G.player, pos); G.sel = -1; sound.play('flip'); }
-  else { swap(G.player, G.sel, pos); G.sel = -1; sound.play('swap'); }
-  if (G.mode !== 'tutorial' && !$('hint').classList.contains('hidden') && G.sel === -1 && ++G.hintActions >= 3) hideHint();
+function afterMove() {
+  G.sel = -1;
   if (G.mode !== 'tutorial') G.hl = [];
-  boardView.render(G.player, G.sel, G.hl || []);
+  if (!$('hint').classList.contains('hidden') && G.mode !== 'tutorial' && ++G.hintActions >= 3) hideHint();
+  boardView.render(G.player, -1, G.hl || []);
   if (matches(deck, G.player, G.goal)) { if (G.mode === 'tutorial') tutorialDone(); else cardWon('me'); }
-  else if (G.mode === 'tutorial' && G.sel === -1) tutStep();
+  else if (G.mode === 'tutorial') tutStep();
+}
+function onFlip(pos) {
+  if (!G || G.over || G.locked || G.paused) return;
+  flip(G.player, pos); sound.play('flip');
+  afterMove();
+}
+function onSwap(a, b) {
+  if (!G || G.over || G.locked || G.paused) return;
+  swap(G.player, a, b); sound.play('swap');
+  afterMove();
 }
 
 function applyHint() {
@@ -412,7 +480,7 @@ $('deck-grid').addEventListener('click', (e) => {
   show('menu');
   renderDecor(); // after show(): the menu must be visible to measure its decoration area
 });
-if (platform.isDesktop) $('hint').innerHTML = 'Click a tile, then another to swap.<br>Click a tile twice to flip it.';
+if (platform.isDesktop) $('hint').innerHTML = 'Drag a tile onto another to swap.<br>Click a tile to flip it.';
 renderChoose();
 renderDecor();
 platform.progress(100);
@@ -420,4 +488,4 @@ $('app').classList.add('ready');
 platform.gameReady();
 
 // Handy for debugging in the console and for automated checks.
-window.__tilesDuel = { sound, platform, get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };
+window.__tilesDuel = { sound, platform, cpuWin: () => cardWon('opp'), get state() { return G; }, symAt: (b, p) => symAt(deck, b, p) };

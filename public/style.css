@@ -109,3 +109,5 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 .hint-btn { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--btn-small); color: var(--btn-fg); font: inherit; font-weight: 600; cursor: pointer; }
 .hint-btn small { font-size: 10px; font-weight: 400; color: var(--muted); }
 .hint-btn.hidden { display: none; }
+.tile.drag { transition: none; z-index: 5; }
+.board { touch-action: none; }
