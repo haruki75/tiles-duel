@@ -1,6 +1,7 @@
-// Deck registry: the menu picker is built from this list. To add a deck, create a deck file and add it here.
+// Deck registry: the gallery is built from this list. To add a deck, create a deck file and add it here.
 import padua from './deck-padua.js';
 import tommyRava from './deck-tommy-rava.js';
 import fastFood from './deck-fast-food.js';
+import italianWords from './deck-italian-words.js';
 
-export default [padua, tommyRava, fastFood];
+export default [padua, tommyRava, fastFood, italianWords];

@@ -33,7 +33,7 @@ A deck is a single data file: 9 double-sided tiles (pairs of symbol indexes, eac
 
 Decks are shown in a "Choose your tiles" gallery (cards with previews, NEW badge for ten days after a deck's `added` date), so the list can keep growing.
 
-Shipped decks: **Padua Ornaments** (architectural ornaments of Padua), **Tommy Rava** (animals redrawn from children's drawings) and **Fast Food**. The chosen deck is remembered on the device.
+Shipped decks: **Padua Ornaments** (architectural ornaments of Padua), **Tommy Rava** (animals redrawn from children's drawings), **Fast Food** and **Italian Words** (just the word, no drawings). The chosen deck is remembered on the device.
 
 ## Development
 
