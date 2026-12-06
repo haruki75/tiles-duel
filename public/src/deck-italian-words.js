@@ -23,6 +23,6 @@ export default {
     { name: 'Mamma', svg: word('Mamma', '#2F6FD0', 21) },
     { name: 'Amore', svg: word('Amore', '#E8871E', 21) },
     { name: 'Spaghetti', svg: word('Spaghetti', '#8A4FB5', 13) },
-    { name: 'Cappuccino', svg: word('Cappuccino', '#7A4A2B', 12) },
+    { name: 'Espresso', svg: word('Espresso', '#7A4A2B', 15) },
   ],
 };
