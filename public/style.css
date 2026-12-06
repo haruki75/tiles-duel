@@ -5,7 +5,7 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 .hidden { display: none !important; }
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
 
-#menu { align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+#menu { align-items: center; justify-content: safe center; gap: 12px; padding: 24px; text-align: center; overflow-y: auto; }
 #menu h1 { margin: 0; font-size: clamp(36px, 9vw, 64px); font-weight: 600; letter-spacing: .5px; }
 .menu-buttons { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); }
 .btn { font: inherit; font-size: 20px; padding: 14px 18px; border: 0; border-radius: 14px; background: #F4EBDB; color: #2a2118; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -54,8 +54,8 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 @keyframes bob { 0%, 100% { transform: rotate(var(--r)) translateY(0); } 50% { transform: rotate(var(--r)) translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .dtile { animation: none; } }
 
-.decks { display: flex; gap: 8px; width: min(340px, 100%); margin: 4px 0 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 2px; }
-.deck-opt { flex: 1 0 150px; scroll-snap-align: start; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 12px; border: 1px solid #5b6275; background: transparent; color: #d8d2c4; cursor: pointer; }
+.decks { display: flex; flex-wrap: wrap; gap: 8px; width: min(340px, 100%); margin: 4px 0 8px; }
+.deck-opt { flex: 1 1 150px; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 12px; border: 1px solid #5b6275; background: transparent; color: #d8d2c4; cursor: pointer; }
 .deck-opt.on { background: #F4EBDB; border-color: #F4EBDB; color: #2a2118; }
 .deck-opt .dn { font-size: 15px; }
 .deck-opt .dr { display: flex; gap: 2px; }
@@ -64,3 +64,4 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 
 .tagline { margin: 0 0 6px; max-width: 320px; font-size: 17px; line-height: 1.35; color: #d8d2c4; }
 .hint { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 2; width: min(300px, 86vw); text-align: center; padding: 10px 14px; border-radius: 12px; border: 1px dashed #8a8472; background: rgba(244, 235, 219, .1); color: #e5dfcf; font-size: 15px; line-height: 1.4; pointer-events: none; }
+@media (max-height: 760px) { .decor { height: 80px; } #menu { gap: 8px; padding: 14px 24px; } #menu h1 { font-size: 40px; } }

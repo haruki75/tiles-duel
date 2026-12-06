@@ -266,10 +266,11 @@ function setDeck(id) {
 function renderDecor() {
   const host = $('decor');
   const n = 9;
+  const H = host.clientHeight || 112;
   host.innerHTML = Array.from({ length: n }, (_, i) => {
-    const size = 46 + Math.random() * 22;
+    const size = (46 + Math.random() * 22) * Math.min(1, H / 100);
     const left = ((i + 0.5) / n) * 100 + (Math.random() - 0.5) * 6;
-    const top = Math.random() * 52;
+    const top = Math.random() * Math.max(0, H - size - 6);
     const rot = (Math.random() - 0.5) * 56;
     const sym = Math.floor(Math.random() * deck.symbols.length);
     const delay = (-Math.random() * 6).toFixed(2);
