@@ -41,13 +41,16 @@ function mountBoard(host, onTap) {
   if (onTap) {
     // Hit-test by grid cell, not by element: tiles are still sliding for ~200 ms after a swap,
     // and a fast tap must land on the cell under the finger, not on whichever tile is passing by.
-    host.addEventListener('pointerdown', (e) => {
+    // One listener per host: start() remounts the board for every game, and stacked listeners made each tap fire several times.
+    if (host._tapHandler) host.removeEventListener('pointerdown', host._tapHandler);
+    host._tapHandler = (e) => {
       e.preventDefault();
       const r = host.getBoundingClientRect();
       const col = Math.min(2, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 3)));
       const row = Math.min(2, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * 3)));
       onTap(row * 3 + col);
-    });
+    };
+    host.addEventListener('pointerdown', host._tapHandler);
   }
   return {
     render(board, sel = -1, hl = []) {
