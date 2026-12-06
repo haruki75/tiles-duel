@@ -97,3 +97,4 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 .tile .inner, .goal svg, .deck-card .pv svg, .dg svg { filter: var(--tile-shadow); }
 .goal svg { filter: none; }
 .theme-toggle { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; font-size: 20px; line-height: 1; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; z-index: 4; }
+@media (orientation: landscape) { .hint { top: 10px; } }
