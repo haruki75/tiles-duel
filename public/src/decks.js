@@ -3,5 +3,6 @@ import padua from './deck-padua.js';
 import tommyRava from './deck-tommy-rava.js';
 import fastFood from './deck-fast-food.js';
 import italianWords from './deck-italian-words.js';
+import italianArt from './deck-italian-art.js';
 
-export default [padua, tommyRava, fastFood, italianWords];
+export default [padua, tommyRava, fastFood, italianWords, italianArt];
