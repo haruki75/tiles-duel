@@ -37,7 +37,7 @@ Audio: mp3 files in `public/audio` (Kenney interface sounds, CC0, licence file i
 
 Portal build: the Playgama Bridge SDK is bundled in `public/playgama-bridge.js` (config in `public/playgama-bridge-config.json`); saves go through the Bridge storage. To make the upload archive: `cd public && zip -r ../tiles-duel.zip .`
 
-Shipped decks: **Padua Ornaments** (architectural ornaments of Padua), **Tommy Rava** (animals redrawn from children's drawings), **Fast Food**, **Italian Words** (just the word, no drawings) **Italian Art** (six Italian landmarks) and **London Icons**. The chosen deck is remembered on the device.
+Shipped decks: **Padua Ornaments** (architectural ornaments of Padua), **Tommy Rava** (animals redrawn from children's drawings), **Fast Food**, **Italian Words** (just the word, no drawings) **Italian Art** (six Italian landmarks) **London Icons** and **Famous Paintings** (cartoon illustrations supplied by the author, in public/art). The chosen deck is remembered on the device.
 
 ## Development
 
