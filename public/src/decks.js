@@ -4,5 +4,6 @@ import tommyRava from './deck-tommy-rava.js';
 import fastFood from './deck-fast-food.js';
 import italianWords from './deck-italian-words.js';
 import italianArt from './deck-italian-art.js';
+import londonIcons from './deck-london-icons.js';
 
-export default [padua, tommyRava, fastFood, italianWords, italianArt];
+export default [padua, tommyRava, fastFood, italianWords, italianArt, londonIcons];
