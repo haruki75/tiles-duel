@@ -15,7 +15,9 @@ let deck = decks.find((d) => d.id === SAVED.deck) || decks[0];
 let bests = {};
 try { bests = JSON.parse(SAVED.best || '{}') || {}; } catch { bests = {}; }
 const RACE_TARGET = 4;
-const SOLO_SECONDS = 120;
+const SOLO_SECONDS = 60;
+const SOLO_BONUS = 6; // seconds added for every completed card
+const SOLO_CAP = 90;  // the clock never goes above this
 const SOLO_RAMP = 6; // Solo: the first 6 cards need 2, 3, 4... moves; after that cards are fully random
 const GOAL_CELLS = 9; // like the original game: a card always describes all nine tiles
 
@@ -268,7 +270,7 @@ function tutorialDone() {
   $('hint').classList.add('hidden');
   G.mode = 'solo'; // "Play" starts a real Solo game
   sound.play('win');
-  overlay('Well done!', 'Match the card by swapping and flipping tiles. Complete as many cards as you can before time runs out.');
+  overlay('Well done!', 'Match the card by swapping and flipping tiles. Every card you complete adds a few seconds. Keep going until time runs out.');
 }
 
 function startCpu(lvl) {
@@ -313,7 +315,9 @@ function cardWon(who) {
   G.locked = true;
   G.sel = -1;
   boardView.render(G.player, -1);
-  G.score++; $('goal').classList.add('won'); toast('Card complete!'); sound.play('card');
+  G.score++; $('goal').classList.add('won');
+  if (G.mode === 'solo') { G.timeLeft = Math.min(SOLO_CAP, G.timeLeft + SOLO_BONUS); toast(`Card complete! +${SOLO_BONUS}s`); } else toast('Card complete!');
+  sound.play('card');
   updateScore();
   if (G.mode === 'cpu' && G.score >= RACE_TARGET) return setTimeout(end, 700);
   setTimeout(() => { G.locked = false; nextGoal(); }, 1600);

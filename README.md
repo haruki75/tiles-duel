@@ -4,7 +4,7 @@ A fast real-time tile puzzle for the browser. Rearrange your nine double-sided t
 
 ## Modes
 
-- **Solo**: complete as many cards as you can in 120 seconds.
+- **Solo**: start with 60 seconds; every completed card adds 6 seconds (up to 90). Complete as many cards as you can.
 - **vs CPU**: first to 4 cards wins. Three difficulty levels; the CPU plays the optimal plan on its own board and you watch it in the corner miniature.
 - **Duel online** (planned): same game against a friend, one device each.
 
