@@ -3,6 +3,7 @@ import { makeRng, newBoard, swap, flip, matches, makeFreshGoal, makeNearGoal, go
 import { LEVELS, SERIES_TO_WIN, scaleLevel, runCpu } from './cpu.js';
 import { platform } from './platform.js';
 import { sound } from './sound.js';
+import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -513,6 +514,7 @@ $('deck-grid').addEventListener('click', (e) => {
 if (platform.isDesktop) $('hint').innerHTML = 'Drag a tile onto another to swap.<br>Click a tile to flip it.';
 renderChoose();
 renderDecor();
+$('version').textContent = `v${VERSION}`;
 platform.progress(100);
 $('app').classList.add('ready');
 platform.gameReady();

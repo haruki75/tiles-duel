@@ -39,6 +39,10 @@ Portal build: the Playgama Bridge SDK is bundled in `public/playgama-bridge.js` 
 
 Shipped decks: **Padua Ornaments** (architectural ornaments of Padua), **Tommy Rava** (animals redrawn from children's drawings), **Fast Food**, **Italian Words** (just the word, no drawings) **Italian Art** (six Italian landmarks) **London Icons** and **Famous Paintings** (cartoon illustrations supplied by the author, in public/art). The chosen deck is remembered on the device.
 
+## Versioning
+
+The version lives in `public/src/version.js` (and `package.json`, checked by a test). It is shown small under the menu buttons (`v0.2.1`) and sent to Playgama through `bridge.gameVersion`, so telemetry and errors are split per build. Bump it on every release and use it in the archive name (`tiles-duel-0.2.1.zip`).
+
 ## Development
 
 ```

@@ -1,5 +1,7 @@
 // Thin layer over the portal SDK (Playgama Bridge). The game never talks to a portal directly.
 // If the SDK is missing (plain local dev), every call degrades to a safe no-op / in-memory fallback.
+import { VERSION } from './version.js';
+
 const B = typeof window !== 'undefined' ? window.bridge : undefined;
 const mem = {}; // fallback storage when the SDK is not available
 
@@ -13,6 +15,7 @@ export const platform = {
   async init() {
     if (!B) return;
     try {
+      B.gameVersion = VERSION; // before initialize, so every error report carries the build
       await B.initialize();
       this.language = B.platform.language || 'en';
       this.audioEnabled = B.platform.isAudioEnabled !== false;

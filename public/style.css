@@ -69,6 +69,7 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 @media (prefers-reduced-motion: reduce) { .dtile { animation: none; } }
 
 
+.version { margin: 4px 0 0; font-size: 12px; letter-spacing: .5px; color: var(--fg2); opacity: .7; }
 .tagline { margin: 0 0 6px; max-width: 320px; font-size: 17px; line-height: 1.35; color: var(--fg2); }
 .hint { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); z-index: 2; width: min(300px, 86vw); text-align: center; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--hint-line); background: var(--hint-bg); color: var(--hint-fg); font-size: 15px; line-height: 1.4; pointer-events: none; }
 @media (max-height: 760px) { .decor { height: 80px; } #menu { gap: 8px; padding: 14px 24px; } #menu h1 { font-size: 40px; } }

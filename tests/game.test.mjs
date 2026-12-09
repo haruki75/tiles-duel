@@ -71,3 +71,9 @@ test('CPU climb: faster with every step, never below the floor, never slower tha
   assert.equal(climbFactor(50), 0.6);
   assert.equal(climbFactor(-4), 1);
 });
+
+import { readFileSync } from 'node:fs';
+import { VERSION } from '../public/src/version.js';
+test('version.js and package.json agree', () => {
+  assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version);
+});
