@@ -5,7 +5,7 @@ A fast real-time tile puzzle for the browser. Rearrange your nine double-sided t
 ## Modes
 
 - **Solo**: start with 60 seconds; every completed card adds 6 seconds (up to 90). Complete as many cards as you can.
-- **vs CPU**: first to 4 cards wins. Three difficulty levels; the CPU plays the optimal plan on its own board and you watch it in the corner miniature.
+- **vs CPU**: a series of duels, first to 2 duel wins. A duel is a race to 4 cards. Three starting difficulty levels; the CPU plays the optimal plan on its own board and you watch it in the corner miniature. Every duel you win makes the CPU about 8% faster (down to 60% of the level's times); every duel you lose eases it off one step. The interstitial ad is shown only when a series ends, never between duels.
 - **Duel online** (planned): same game against a friend, one device each.
 
 ## How to play

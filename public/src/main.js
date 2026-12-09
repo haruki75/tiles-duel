@@ -1,6 +1,6 @@
 import decks from './decks.js';
 import { makeRng, newBoard, swap, flip, matches, makeFreshGoal, makeNearGoal, goalFromBoard, plan, cloneBoard, shuffle, symAt } from './game.js';
-import { LEVELS, runCpu } from './cpu.js';
+import { LEVELS, SERIES_TO_WIN, scaleLevel, runCpu } from './cpu.js';
 import { platform } from './platform.js';
 import { sound } from './sound.js';
 
@@ -127,6 +127,7 @@ function renderGoal(goal) {
 // ---------- game state ----------
 let G = null;
 let level = 'normal';
+let climb = 0; // vs CPU: how many steps faster than the chosen level the CPU is (grows with every duel won)
 let boardView = null;
 let miniView = null;
 
@@ -134,9 +135,10 @@ function show(screen) {
   for (const id of ['menu', 'game', 'picker']) $(id).classList.toggle('hidden', id !== screen);
 }
 
-function overlay(title, text, resume = false) {
+function overlay(title, text, resume = false, againLabel = 'Play again') {
   $('ov-title').textContent = title;
   $('ov-text').textContent = text;
+  $('ov-again').textContent = againLabel;
   $('ov-resume').classList.toggle('hidden', !resume);
   $('ov-again').classList.toggle('hidden', resume);
   $('overlay').classList.remove('hidden');
@@ -161,11 +163,12 @@ function hideHint() {
 function getBest() { return Number(bests[deck.id]) || 0; }
 function setBest(n) { bests[deck.id] = n; platform.save('best', JSON.stringify(bests)); }
 
-function start(mode) {
+function start(mode, carry) {
   stop();
   const rnd = makeRng((Date.now() ^ (Math.random() * 1e9)) >>> 0);
   G = {
-    mode, rnd, level: LEVELS[level],
+    mode, rnd, level: scaleLevel(LEVELS[level], climb),
+    series: carry || { me: 0, cpu: 0, duel: 1 }, next: null, // vs CPU: a series is made of several duels; `carry` keeps the tally between them
     player: newBoard(deck, rnd), opp: newBoard(deck, rnd),
     score: 0, oppScore: 0, sel: -1, goal: null, goals: [], oppGoal: null,
     locked: false, paused: false, over: false, stopCpu: null, timer: null, timeLeft: SOLO_SECONDS,
@@ -178,7 +181,7 @@ function start(mode) {
   boardView.render(G.player);
   miniView.render(G.opp);
   $('btn-hint').classList.toggle('hidden', mode === 'tutorial' || !platform.rewardedSupported);
-  platform.send('level_started');
+  if (!carry) platform.send('level_started'); // one level per series, not per duel
   G.hintActions = 0;
   $('hint').classList.toggle('hidden', mode === 'tutorial' || hintSeen()); // controls hint: only until the player has tried them
   if (mode === 'tutorial') {
@@ -218,7 +221,7 @@ function updateScore() {
     $('score').textContent = `Cards ${G.score} · 0:${String(s).padStart(2, '0')}`;
   } else {
     $('score').textContent = `You ${G.score} – ${G.oppScore} CPU`;
-    $('mini-label').textContent = `CPU · ${LEVELS[level].label}`;
+    $('mini-label').textContent = `CPU · ${LEVELS[level].label}${climb ? ` +${climb}` : ''} · Series ${G.series.me}–${G.series.cpu}`;
   }
 }
 
@@ -335,11 +338,24 @@ function end() {
     platform.interstitial();
     overlay("Time's up!", `You completed ${G.score} card${G.score === 1 ? '' : 's'}.${isBest ? ' New best!' : ` Best: ${best}.`}`);
   } else {
+    // vs CPU: one duel is over. The series goes on until someone has won SERIES_TO_WIN duels.
     const won = G.score > G.oppScore;
-    platform.send(won ? 'level_completed' : 'level_failed');
+    const S = G.series;
+    if (won) { S.me++; climb++; } else { S.cpu++; climb = Math.max(0, climb - 1); }
     sound.play(won ? 'win' : 'lose');
-    platform.interstitial();
-    overlay(won ? 'You win!' : 'CPU wins', `${G.score} – ${G.oppScore} against the CPU (${LEVELS[level].label}).`);
+    const tally = `${G.score} – ${G.oppScore}. Series ${S.me}–${S.cpu}.`;
+    if (S.me < SERIES_TO_WIN && S.cpu < SERIES_TO_WIN) {
+      // No ad between duels: the series must flow.
+      S.duel++;
+      G.next = () => start('cpu', S);
+      overlay(won ? 'Duel won!' : 'Duel lost', `${tally} First to ${SERIES_TO_WIN} duels. ${won ? 'The CPU gets a little faster.' : 'The CPU eases off a little.'}`, false, 'Next duel');
+    } else {
+      const seriesWon = S.me > S.cpu;
+      platform.send(seriesWon ? 'level_completed' : 'level_failed');
+      platform.interstitial(); // the only ad of vs CPU: between series
+      G.next = () => start('cpu');
+      overlay(seriesWon ? 'Series won!' : 'Series lost', `${tally} ${seriesWon ? 'Next series: the CPU is faster.' : 'Ready for a rematch?'}`, false, seriesWon ? 'Next series' : 'Rematch');
+    }
   }
 }
 
@@ -387,9 +403,10 @@ $('levels').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   level = b.dataset.level;
+  climb = 0; // a new difficulty starts the climb from scratch
   [...$('levels').children].forEach((x) => x.classList.toggle('on', x === b));
 });
-$('ov-again').onclick = () => start(G.mode);
+$('ov-again').onclick = () => (G.next ? G.next() : start(G.mode));
 $('ov-menu').onclick = () => { stop(); $('overlay').classList.add('hidden'); show('menu'); };
 $('ov-resume').onclick = resume;
 $('btn-pause').onclick = pause;

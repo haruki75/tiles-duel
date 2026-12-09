@@ -61,3 +61,13 @@ test('near goals are solvable in at most n moves and never already solved', () =
     }
   }
 });
+
+import { LEVELS, scaleLevel, climbFactor } from '../public/src/cpu.js';
+test('CPU climb: faster with every step, never below the floor, never slower than the base level', () => {
+  const base = LEVELS.normal;
+  assert.deepEqual(scaleLevel(base, 0), base);
+  assert.ok(scaleLevel(base, 1).step < base.step);
+  assert.ok(scaleLevel(base, 3).step < scaleLevel(base, 2).step);
+  assert.equal(climbFactor(50), 0.6);
+  assert.equal(climbFactor(-4), 1);
+});
