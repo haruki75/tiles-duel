@@ -114,3 +114,23 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 .board { touch-action: none; }
 .hint-btn { background: var(--btn); border-color: var(--sel); padding: 8px 16px; font-size: 15px; }
 .hint-btn small { font-size: 11px; color: var(--btn-fg); opacity: .8; }
+
+/* Home: one big Play button (Solo, straight into the game); everything else is secondary. */
+.btn.primary { background: #B8553A; color: #fff; font-size: 30px; font-weight: 600; padding: 20px 18px; border-radius: 18px; box-shadow: 0 4px 14px rgba(184, 85, 58, .35); }
+.btn.primary small { color: #fbe3da; font-size: 14px; }
+.btn.small { font-size: 16px; padding: 10px 18px; }
+.choose { width: 100%; margin: 0; flex-direction: row; justify-content: center; gap: 10px; padding: 8px 12px; }
+.choose .cl { font-size: 14px; }
+.choose .cn { font-size: 15px; }
+.choose .dr { display: none; }
+
+/* Short landscape screens (phones on their side): no decoration, buttons in a grid so the whole menu fits. */
+@media (max-height: 480px) {
+  #menu { gap: 6px; padding: 10px 24px; }
+  #menu h1 { font-size: 34px; }
+  .decor, .tagline { display: none; }
+  .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(560px, 100%); }
+  .btn.primary { grid-column: 1 / -1; font-size: 24px; padding: 10px 14px; }
+  .btn { font-size: 17px; padding: 8px 12px; }
+  .choose { margin: 0; }
+}
