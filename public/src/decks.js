@@ -8,5 +8,6 @@ import londonIcons from './deck-london-icons.js';
 import famousPaintings from './deck-famous-paintings.js';
 import hiroshige from './deck-hiroshige.js';
 import hokusai from './deck-hokusai.js';
+import xmas from './deck-xmas.js';
 
-export default [padua, tommyRava, fastFood, italianWords, italianArt, londonIcons, famousPaintings, hiroshige, hokusai];
+export default [padua, tommyRava, fastFood, italianWords, italianArt, londonIcons, famousPaintings, hiroshige, hokusai, xmas];
