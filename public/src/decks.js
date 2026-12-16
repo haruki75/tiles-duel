@@ -6,5 +6,6 @@ import italianWords from './deck-italian-words.js';
 import italianArt from './deck-italian-art.js';
 import londonIcons from './deck-london-icons.js';
 import famousPaintings from './deck-famous-paintings.js';
+import hiroshige from './deck-hiroshige.js';
 
-export default [padua, tommyRava, fastFood, italianWords, italianArt, londonIcons, famousPaintings];
+export default [padua, tommyRava, fastFood, italianWords, italianArt, londonIcons, famousPaintings, hiroshige];
