@@ -7,6 +7,7 @@ const img = (file) => `<image href="art/${file}.webp" x="-35" y="-35" width="70"
 export default {
   id: 'famous-paintings',
   name: 'Famous Paintings',
+  inspired: 'Inspired by the masters', // shown under the name in the picker
   added: '2026-12-08', // shows a NEW badge in the picker for a while
   tileBg: '#FFFFFF',
   tileStroke: '#E4DFD2',

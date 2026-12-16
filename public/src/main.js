@@ -473,7 +473,8 @@ function renderPicker() {
       return `<button class="deck-card${d === deck ? ' on' : ''}" data-deck="${d.id}">` +
         (d === deck ? '<span class="tick">&#10003;</span>' : '') +
         (isNew(d) ? '<span class="tag">NEW</span>' : '') +
-        `<span class="pv">${pv}</span><span class="nm">${d.name}</span></button>`;
+        `<span class="pv">${pv}</span><span class="nm">${d.name}</span>` +
+        (d.inspired ? `<span class="sub">${d.inspired}</span>` : '') + '</button>';
     })
     .join('');
 }

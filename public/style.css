@@ -91,6 +91,7 @@ body { user-select: none; -webkit-user-select: none; touch-action: manipulation;
 .deck-card .pv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .deck-card .pv svg { width: 100%; display: block; }
 .deck-card .nm { font-size: 16px; }
+.deck-card .sub { font-size: 11px; opacity: .65; margin-top: -6px; font-style: italic; }
 .deck-card .tag { position: absolute; top: -9px; right: 12px; font-size: 11px; padding: 2px 7px; border-radius: 8px; background: #ffd166; color: #3a2a00; font-weight: 600; }
 .deck-card .tick { position: absolute; top: -10px; left: 12px; background: var(--panel); border-radius: 8px; padding: 0 5px; font-size: 16px; color: #4f9a3a; }
 

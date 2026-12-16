@@ -7,6 +7,7 @@ const img = (file) => `<image href="art/${file}.webp" x="-35" y="-35" width="70"
 export default {
   id: 'hiroshige',
   name: 'Hiroshige',
+  inspired: 'Inspired by Hiroshige', // shown under the name in the picker
   added: '2026-12-16', // shows a NEW badge in the picker for a while
   tileBg: '#FFFFFF',
   tileStroke: '#E4DFD2',
